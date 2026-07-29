@@ -1,0 +1,6 @@
+{
+  "name": "Bonejack Dominoes",
+  "description": "A solo push-your-luck domino game scoring up to 21 pips across 5 tiered categories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

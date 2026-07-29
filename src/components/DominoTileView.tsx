@@ -1,0 +1,180 @@
+import React from 'react';
+import { motion } from 'motion/react';
+import { DominoTile } from '../types';
+
+interface DominoTileViewProps {
+  tile?: DominoTile;
+  isFaceDown?: boolean;
+  orientation?: 'vertical' | 'horizontal';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  isSelected?: boolean;
+  isEligible?: boolean;
+  onClick?: () => void;
+  disabled?: boolean;
+  badgeText?: string;
+  className?: string;
+}
+
+const FishboneIcon: React.FC<{ className?: string; orientation?: 'vertical' | 'horizontal' }> = ({
+  className = '',
+  orientation = 'vertical',
+}) => (
+  <svg
+    className={`${orientation === 'horizontal' ? '-rotate-90' : ''} ${className}`}
+    viewBox="0 0 24 36"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {/* Connected Fish Head (no spine line inside) */}
+    <path d="M 6 11 C 6 3.5, 18 3.5, 18 11 Z" fill="currentColor" fillOpacity="0.2" />
+    {/* Eye Dot */}
+    <circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none" />
+    {/* Central Spine (starts from base of head down to tail) */}
+    <path d="M 12 11 v 20" />
+    {/* Rib Set 1 */}
+    <path d="M 5.5 16 L 12 19.5 L 18.5 16" />
+    {/* Rib Set 2 */}
+    <path d="M 4.5 21.5 L 12 25 L 19.5 21.5" />
+    {/* Rib Set 3 */}
+    <path d="M 5.5 27 L 12 30.5 L 18.5 27" />
+    {/* Tail Fin */}
+    <path d="M 12 31 L 6.5 35 M 12 31 L 17.5 35" />
+  </svg>
+);
+
+export const DominoTileView: React.FC<DominoTileViewProps> = ({
+  tile,
+  isFaceDown = false,
+  orientation = 'vertical',
+  size = 'md',
+  isSelected = false,
+  isEligible = true,
+  onClick,
+  disabled = false,
+  badgeText,
+  className = '',
+}) => {
+  // Dimensions map
+  const dimensions = {
+    xs: orientation === 'vertical' ? 'w-8 h-16' : 'w-16 h-8',
+    sm: orientation === 'vertical' ? 'w-10 h-20' : 'w-20 h-10',
+    md: orientation === 'vertical' ? 'w-14 h-28' : 'w-28 h-14',
+    lg: orientation === 'vertical' ? 'w-18 h-36' : 'w-36 h-18',
+  };
+
+  const pipSizes = {
+    xs: 'w-1 h-1',
+    sm: 'w-1.5 h-1.5',
+    md: 'w-2.5 h-2.5',
+    lg: 'w-3.5 h-3.5',
+  };
+
+  // Render pips for a single half (0-6)
+  const renderPipHalf = (count: number) => {
+    // 3x3 matrix indices
+    // 0 1 2
+    // 3 4 5
+    // 6 7 8
+    const pipPositions: Record<number, number[]> = {
+      0: [],
+      1: [4],
+      2: [2, 6],
+      3: [2, 4, 6],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8],
+    };
+
+    const activeIndices = pipPositions[count] || [];
+
+    return (
+      <div className="grid grid-cols-3 grid-rows-3 w-full h-full p-1.5 gap-0.5 items-center justify-items-center">
+        {Array.from({ length: 9 }).map((_, idx) => (
+          <div key={idx} className="w-full h-full flex items-center justify-center">
+            {activeIndices.includes(idx) ? (
+              <div
+                className={`${pipSizes[size]} rounded-full bg-slate-200 border border-stone-300/30 shadow-sm`}
+              />
+            ) : null}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  if (isFaceDown) {
+    return (
+      <motion.div
+        whileHover={onClick && !disabled ? { scale: 1.05, y: -2 } : {}}
+        whileTap={onClick && !disabled ? { scale: 0.95 } : {}}
+        onClick={disabled ? undefined : onClick}
+        className={`relative ${dimensions[size]} rounded-xl bg-gradient-to-br from-amber-950 via-stone-900 to-amber-950 border-2 border-amber-600/40 shadow-lg cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ${
+          disabled ? 'opacity-60 cursor-not-allowed' : ''
+        } ${className}`}
+      >
+        {/* Face down wooden/felt textured design with tall fishbone icon */}
+        <div className="absolute inset-1 rounded-lg border border-amber-500/25 bg-amber-950/40 flex items-center justify-center p-1 overflow-hidden">
+          <FishboneIcon
+            orientation={orientation}
+            className="w-full h-full text-amber-400/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+          />
+        </div>
+      </motion.div>
+    );
+  }
+
+  if (!tile) return null;
+
+  return (
+    <motion.div
+      layout
+      initial={{ scale: 0.8, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.8, opacity: 0 }}
+      whileHover={onClick && !disabled ? { scale: 1.04, y: -3 } : {}}
+      whileTap={onClick && !disabled ? { scale: 0.96 } : {}}
+      onClick={disabled ? undefined : onClick}
+      className={`relative ${dimensions[size]} rounded-xl bg-gradient-to-b from-stone-900 via-stone-850 to-stone-950 border-2 transition-all duration-200 shadow-md flex select-none overflow-hidden ${
+        orientation === 'vertical' ? 'flex-col' : 'flex-row'
+      } ${
+        isSelected
+          ? 'border-amber-400 ring-4 ring-amber-400/50 shadow-amber-500/20 scale-105 z-20'
+          : isEligible
+          ? 'border-stone-700 hover:border-amber-400/80 hover:shadow-lg'
+          : 'border-stone-800 opacity-40 grayscale'
+      } ${disabled ? 'cursor-not-allowed' : onClick ? 'cursor-pointer' : ''} ${className}`}
+    >
+      {/* Top / Left Half */}
+      <div className="flex-1 flex items-center justify-center relative">
+        {renderPipHalf(tile.top)}
+      </div>
+
+      {/* Divider Bar */}
+      <div
+        className={`bg-stone-600 shadow-sm ${
+          orientation === 'vertical' ? 'h-0.5 w-full mx-auto my-0' : 'w-0.5 h-full my-auto mx-0'
+        }`}
+      />
+
+      {/* Bottom / Right Half */}
+      <div className="flex-1 flex items-center justify-center relative">
+        {renderPipHalf(tile.bottom)}
+      </div>
+
+      {/* Badge text if any */}
+      {badgeText && (
+        <div className="absolute top-1 right-1 bg-amber-500 text-stone-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full shadow-md z-10">
+          {badgeText}
+        </div>
+      )}
+
+      {/* Selected Indicator */}
+      {isSelected && (
+        <div className="absolute inset-0 rounded-lg border-2 border-amber-400 bg-amber-400/10 pointer-events-none" />
+      )}
+    </motion.div>
+  );
+};
