@@ -13,35 +13,45 @@ interface DominoTileViewProps {
   disabled?: boolean;
   badgeText?: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
-const FishboneIcon: React.FC<{ className?: string; orientation?: 'vertical' | 'horizontal' }> = ({
+export const FishboneIcon: React.FC<{ className?: string; orientation?: 'vertical' | 'horizontal' }> = ({
   className = '',
   orientation = 'vertical',
 }) => (
   <svg
     className={`${orientation === 'horizontal' ? '-rotate-90' : ''} ${className}`}
-    viewBox="0 0 24 36"
+    viewBox="0 0 24 40"
     fill="none"
     stroke="currentColor"
     strokeWidth="2.2"
     strokeLinecap="round"
     strokeLinejoin="round"
   >
-    {/* Connected Fish Head (no spine line inside) */}
-    <path d="M 6 11 C 6 3.5, 18 3.5, 18 11 Z" fill="currentColor" fillOpacity="0.2" />
+    {/* Fish Head */}
+    <path
+      d="M 12 2 C 8 5.5, 4 8.5, 4 11.5 L 20 11.5 C 20 8.5, 16 5.5, 12 2 Z"
+      fill="currentColor"
+      fillOpacity="0.18"
+    />
     {/* Eye Dot */}
-    <circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none" />
-    {/* Central Spine (starts from base of head down to tail) */}
-    <path d="M 12 11 v 20" />
-    {/* Rib Set 1 */}
-    <path d="M 5.5 16 L 12 19.5 L 18.5 16" />
-    {/* Rib Set 2 */}
-    <path d="M 4.5 21.5 L 12 25 L 19.5 21.5" />
-    {/* Rib Set 3 */}
-    <path d="M 5.5 27 L 12 30.5 L 18.5 27" />
+    <circle cx="9" cy="7" r="1.4" fill="currentColor" stroke="none" />
+
+    {/* Central Spine */}
+    <path d="M 12 11.5 L 12 30.5" />
+
+    {/* 3 Sets of Ribs (angled upwards toward head, spaced out) */}
+    <path d="M 5 13.5 L 12 17.5 L 19 13.5" />
+    <path d="M 4.5 19 L 12 23 L 19.5 19" />
+    <path d="M 5 24.5 L 12 28.5 L 19 24.5" />
+
     {/* Tail Fin */}
-    <path d="M 12 31 L 6.5 35 M 12 31 L 17.5 35" />
+    <path
+      d="M 12 30.5 C 9.5 32, 5.5 34, 4 38.5 C 8 36, 10.5 34, 12 32.5 C 13.5 34, 16 36, 20 38.5 C 18.5 34, 14.5 32, 12 30.5 Z"
+      fill="currentColor"
+      fillOpacity="0.18"
+    />
   </svg>
 );
 
@@ -56,6 +66,7 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
   disabled = false,
   badgeText,
   className = '',
+  style,
 }) => {
   // Dimensions map
   const dimensions = {
@@ -108,10 +119,11 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
   if (isFaceDown) {
     return (
       <motion.div
-        whileHover={onClick && !disabled ? { scale: 1.05, y: -2 } : {}}
+        style={style}
+        whileHover={onClick && !disabled ? { scale: 1.05, y: -2, zIndex: 50 } : {}}
         whileTap={onClick && !disabled ? { scale: 0.95 } : {}}
         onClick={disabled ? undefined : onClick}
-        className={`relative ${dimensions[size]} rounded-xl bg-gradient-to-br from-amber-950 via-stone-900 to-amber-950 border-2 border-amber-600/40 shadow-lg cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ${
+        className={`relative ${dimensions[size]} shrink-0 rounded-xl bg-gradient-to-br from-amber-950 via-stone-900 to-amber-950 border-2 border-amber-600/40 shadow-lg cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ${
           disabled ? 'opacity-60 cursor-not-allowed' : ''
         } ${className}`}
       >
@@ -131,13 +143,14 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
   return (
     <motion.div
       layout
+      style={style}
       initial={{ scale: 0.8, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       exit={{ scale: 0.8, opacity: 0 }}
-      whileHover={onClick && !disabled ? { scale: 1.04, y: -3 } : {}}
+      whileHover={onClick && !disabled ? { scale: 1.08, y: -8, zIndex: 50 } : {}}
       whileTap={onClick && !disabled ? { scale: 0.96 } : {}}
       onClick={disabled ? undefined : onClick}
-      className={`relative ${dimensions[size]} rounded-xl bg-gradient-to-b from-stone-900 via-stone-850 to-stone-950 border-2 transition-all duration-200 shadow-md flex select-none overflow-hidden ${
+      className={`relative ${dimensions[size]} shrink-0 rounded-xl bg-gradient-to-b from-stone-900 via-stone-850 to-stone-950 border-2 transition-all duration-200 shadow-md flex select-none overflow-hidden ${
         orientation === 'vertical' ? 'flex-col' : 'flex-row'
       } ${
         isSelected

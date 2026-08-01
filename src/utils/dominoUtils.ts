@@ -59,6 +59,34 @@ function getPairCount(counts: Record<number, number>): number {
   return totalPairs;
 }
 
+function hasSplitPair(hand: DominoTile[]): boolean {
+  if (hand.length < 2) return false;
+  for (let pip = 0; pip <= 6; pip++) {
+    let count = 0;
+    for (const tile of hand) {
+      if (tile.top === pip || tile.bottom === pip) {
+        count++;
+      }
+    }
+    if (count >= 2) return true;
+  }
+  return false;
+}
+
+function hasSplitTriplet(hand: DominoTile[]): boolean {
+  if (hand.length < 3) return false;
+  for (let pip = 0; pip <= 6; pip++) {
+    let count = 0;
+    for (const tile of hand) {
+      if (tile.top === pip || tile.bottom === pip) {
+        count++;
+      }
+    }
+    if (count >= 3) return true;
+  }
+  return false;
+}
+
 function hasConsecutiveSequence(uniqueNumbers: number[], seqLength: number): boolean {
   const sorted = Array.from(new Set(uniqueNumbers)).sort((a, b) => a - b);
   if (sorted.length < seqLength) return false;
@@ -92,13 +120,13 @@ export function isCategoryValidForHand(categoryKey: CategoryKey, hand: DominoTil
       return hand.some((t) => t.top === t.bottom);
 
     case 'pair':
-      return pairCount >= 1;
+      return hasSplitPair(hand);
 
     case 'two_pair':
       return pairCount >= 2;
 
     case 'three_kind':
-      return Object.values(counts).some((c) => c >= 3);
+      return hasSplitTriplet(hand);
 
     case 'small_straight':
       return hasConsecutiveSequence(halves, 4);
@@ -142,7 +170,22 @@ export function getEligibleTilesForCategory(categoryKey: CategoryKey, hand: Domi
     case 'five_bones':
       return [...hand];
 
-    case 'pair':
+    case 'pair': {
+      const splitPairPips = new Set<number>();
+      for (let pip = 0; pip <= 6; pip++) {
+        let count = 0;
+        for (const tile of hand) {
+          if (tile.top === pip || tile.bottom === pip) {
+            count++;
+          }
+        }
+        if (count >= 2) {
+          splitPairPips.add(pip);
+        }
+      }
+      return hand.filter((t) => splitPairPips.has(t.top) || splitPairPips.has(t.bottom));
+    }
+
     case 'two_pair':
     case 'three_pair': {
       // Tiles that contain a half with count >= 2
@@ -155,12 +198,19 @@ export function getEligibleTilesForCategory(categoryKey: CategoryKey, hand: Domi
     }
 
     case 'three_kind': {
-      const trioNumbers = new Set(
-        Object.keys(counts)
-          .map(Number)
-          .filter((num) => counts[num] >= 3)
-      );
-      return hand.filter((t) => trioNumbers.has(t.top) || trioNumbers.has(t.bottom));
+      const splitTripletPips = new Set<number>();
+      for (let pip = 0; pip <= 6; pip++) {
+        let count = 0;
+        for (const tile of hand) {
+          if (tile.top === pip || tile.bottom === pip) {
+            count++;
+          }
+        }
+        if (count >= 3) {
+          splitTripletPips.add(pip);
+        }
+      }
+      return hand.filter((t) => splitTripletPips.has(t.top) || splitTripletPips.has(t.bottom));
     }
 
     case 'four_blanks': {

@@ -53,7 +53,7 @@ export const ActiveHandView: React.FC<ActiveHandViewProps> = ({
   };
 
   return (
-    <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-4 shadow-xl backdrop-blur-md">
+    <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-4 shadow-xl backdrop-blur-md overflow-hidden">
       {/* Top Bar: Pip Total Gauge & Boneyard Info */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 border-b border-stone-800 pb-3">
         {/* Active Pip Total Indicator */}
@@ -81,14 +81,22 @@ export const ActiveHandView: React.FC<ActiveHandViewProps> = ({
           </div>
 
           {/* Meter Bar */}
-          <div className="flex-1 sm:w-36 h-3 bg-stone-950 rounded-full overflow-hidden p-0.5 border border-stone-800 relative">
-            <motion.div
-              className={`h-full rounded-full transition-all duration-300 ${getMeterColor()}`}
-              initial={{ width: '0%' }}
-              animate={{ width: `${Math.min((activePipTotal / 21) * 100, 100)}%` }}
-            />
+          <div className="flex-1 sm:w-36 h-3 bg-stone-950 rounded-full p-0.5 border border-stone-800 relative overflow-visible">
             {/* 21 mark indicator */}
             <div className="absolute right-0 top-0 bottom-0 w-0.5 bg-amber-400/60 z-10" />
+
+            <motion.div
+              className={`h-full rounded-full ${getMeterColor()} ${
+                isBusted ? 'relative z-20 shadow-lg shadow-rose-500/80' : ''
+              }`}
+              initial={{ width: '0%' }}
+              animate={{
+                width: isBusted
+                  ? `${Math.max(108, Math.min((activePipTotal / 21) * 100, 135))}%`
+                  : `${Math.min((activePipTotal / 21) * 100, 100)}%`,
+              }}
+              transition={isBusted ? { type: 'spring', stiffness: 260, damping: 12 } : { duration: 0.3 }}
+            />
           </div>
         </div>
 
@@ -109,7 +117,7 @@ export const ActiveHandView: React.FC<ActiveHandViewProps> = ({
       </div>
 
       {/* Drawn Tiles Container */}
-      <div className="min-h-[140px] bg-stone-950/60 rounded-xl p-3 border border-dashed border-stone-800 flex flex-col items-center justify-center relative overflow-hidden mb-4">
+      <div className="min-h-[145px] bg-stone-950/60 rounded-xl p-3 border border-dashed border-stone-800 flex flex-col items-center justify-center relative overflow-visible mb-4">
         {phase === 'idle' && hand.length === 0 ? (
           <div className="text-center py-4">
             <p className="text-stone-400 text-sm mb-3">
@@ -128,13 +136,19 @@ export const ActiveHandView: React.FC<ActiveHandViewProps> = ({
             <span>Tap &quot;Draw Tile&quot; to begin your hand...</span>
           </div>
         ) : (
-          <div className="w-full">
-            <div className="flex flex-wrap items-center justify-center gap-3 py-1">
+          <div className="w-full flex items-center justify-center py-2 overflow-visible">
+            <div className="flex flex-nowrap items-center justify-center py-2 px-2 transition-all duration-300">
               <AnimatePresence>
-                {hand.map((tile) => {
+                {hand.map((tile, index) => {
                   const isSelected = selectedTileToLock?.id === tile.id;
                   const isEligible =
                     eligibleTileIds.length === 0 || eligibleTileIds.includes(tile.id);
+
+                  // Calculate true overlap offset (negative margin allows DOM elements to physically overlap)
+                  const overlapOffset =
+                    hand.length <= 4
+                      ? 12
+                      : Math.max(-28, 12 - (hand.length - 4) * 14);
 
                   return (
                     <DominoTileView
@@ -143,6 +157,10 @@ export const ActiveHandView: React.FC<ActiveHandViewProps> = ({
                       size="md"
                       isSelected={isSelected}
                       isEligible={isEligible}
+                      style={{
+                        marginLeft: index > 0 ? `${overlapOffset}px` : '0px',
+                        zIndex: isSelected ? 40 : index + 1,
+                      }}
                       onClick={() => {
                         if (onSelectTileToLock) {
                           onSelectTileToLock(tile);

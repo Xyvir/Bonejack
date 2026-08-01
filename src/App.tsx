@@ -15,7 +15,7 @@ import {
   isCategoryValidForHand,
   shuffleArray,
 } from './utils/dominoUtils';
-import { DominoTileView } from './components/DominoTileView';
+import { DominoTileView, FishboneIcon } from './components/DominoTileView';
 import { ActiveHandView } from './components/ActiveHandView';
 import { ScorecardView } from './components/ScorecardView';
 import { GameOverModal } from './components/GameOverModal';
@@ -27,6 +27,14 @@ import {
   toggleAudioMute,
   getAudioIsMuted,
 } from './utils/audioUtils';
+import {
+  triggerDrawTileHaptic,
+  triggerBustHaptic,
+  triggerScoreHandHaptic,
+  triggerBonejackHaptic,
+  triggerBlockHaptic,
+  triggerLockTileHaptic,
+} from './utils/hapticUtils';
 import {
   Flame,
   HelpCircle,
@@ -155,12 +163,49 @@ export default function App() {
     if (newPipTotal >= 22) {
       // BUSTED!
       playBustSound();
-      setPhase('busted_selection');
-      setSelectedCategory(null);
-      // Auto pick last drawn tile as sacrifice default
-      setSelectedTileToLock(nextTile);
+      triggerBustHaptic();
+
+      // Check how many open categories remain
+      const openCategories = CATEGORIES.filter((c) => {
+        const slot = slots[c.key];
+        if (c.key === 'bonejack') {
+          return !slot.isBlocked;
+        }
+        return slot.status !== 'scored' && !slot.isBlocked;
+      });
+
+      if (openCategories.length <= 1) {
+        // Final bust! Auto-block the last remaining open category (if any) and end game immediately
+        const newSlots = { ...slots };
+        if (openCategories.length === 1) {
+          const lastCatKey = openCategories[0].key;
+          newSlots[lastCatKey] = {
+            ...newSlots[lastCatKey],
+            isBlocked: true,
+            status: 'blocked',
+            lockedTile: nextTile,
+          };
+        }
+        setSlots(newSlots);
+
+        const unusedDrawn = newHand.filter((t) => t.id !== nextTile.id);
+        const washedBoneyard = shuffleArray([...remainingBoneyard, ...unusedDrawn]);
+
+        setBoneyard(washedBoneyard);
+        setHand([]);
+        setSelectedCategory(null);
+        setSelectedTileToLock(null);
+
+        checkAndTriggerGameOver(newSlots, washedBoneyard.length);
+      } else {
+        setPhase('busted_selection');
+        setSelectedCategory(null);
+        // Auto pick last drawn tile as sacrifice default
+        setSelectedTileToLock(nextTile);
+      }
     } else {
       playClackSound();
+      triggerDrawTileHaptic();
       setPhase('drawing');
     }
   };
@@ -183,6 +228,11 @@ export default function App() {
         setSelectedTileToLock(highestPipTile);
       }
     }
+  };
+
+  // Explicit tile selection handler
+  const handleSelectTileToLock = (tile: DominoTile) => {
+    setSelectedTileToLock(tile);
   };
 
   // User taps category slot
@@ -212,22 +262,29 @@ export default function App() {
   // Check if game is over
   const checkAndTriggerGameOver = (
     updatedSlots: Record<CategoryKey, ScorecardSlot>,
-    remainingBoneyardCount: number = boneyard.length
+    remainingBoneyardCount: number = boneyard.length,
+    currentHandCount: number = hand.length
   ) => {
     // 10 standard slots must be resolved (scored or blocked)
     const standardResolved = CATEGORIES.filter((c) => c.key !== 'bonejack').every(
       (c) => updatedSlots[c.key].status === 'scored' || updatedSlots[c.key].isBlocked
     );
 
-    // Bonejack is only closed when it is explicitly blocked
+    // Bonejack is closed when blocked
     const bonejackBlocked = updatedSlots.bonejack.isBlocked;
 
-    // Game is over if all standard slots are resolved AND bonejack is blocked,
-    // OR if boneyard has no tiles left after completing standard slots / blocking bonejack.
+    // Remaining open categories
+    const remainingOpenCount = CATEGORIES.filter((c) => {
+      const slot = updatedSlots[c.key];
+      if (c.key === 'bonejack') return !slot.isBlocked;
+      return slot.status !== 'scored' && !slot.isBlocked;
+    }).length;
+
+    // Game is over if all categories resolved, no open slots remain, or out of tiles & hand
     const isGameOver =
       (standardResolved && bonejackBlocked) ||
-      (standardResolved && remainingBoneyardCount === 0) ||
-      (remainingBoneyardCount === 0 && bonejackBlocked);
+      remainingOpenCount === 0 ||
+      (remainingBoneyardCount === 0 && currentHandCount === 0);
 
     if (isGameOver) {
       // Calculate final total score
@@ -279,6 +336,7 @@ export default function App() {
       };
 
       saveStats(updatedStats);
+      setStats(updatedStats);
       setPhase('game_over');
       setIsGameOverOpen(true);
       return true;
@@ -292,6 +350,12 @@ export default function App() {
     const category = catKey || selectedCategory;
     const tile = tileToLock || selectedTileToLock;
     if (!category || !tile) return;
+
+    if (category === 'bonejack') {
+      triggerBonejackHaptic();
+    } else {
+      triggerScoreHandHaptic();
+    }
 
     const newSlots = { ...slots };
 
@@ -332,11 +396,14 @@ export default function App() {
     const tile = tileToLock || selectedTileToLock;
     if (!category || !tile) return;
 
+    triggerBlockHaptic();
+
     const newSlots = { ...slots };
     newSlots[category] = {
       ...newSlots[category],
       isBlocked: true,
       status: 'blocked',
+      lockedTile: tile,
     };
 
     setSlots(newSlots);
@@ -389,18 +456,23 @@ export default function App() {
   }, [slots]);
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100 font-sans selection:bg-amber-400 selection:text-stone-950 pb-16">
+    <div className="min-h-screen bg-stone-950 text-stone-100 font-sans selection:bg-amber-400 selection:text-stone-950 pb-16 overflow-x-hidden">
       {/* Top Bar Header */}
       <header className="sticky top-0 z-40 bg-stone-950/90 backdrop-blur-md border-b border-stone-800 shadow-md">
         <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
           {/* Brand Name */}
-          <div>
-            <h1 className="font-black text-lg tracking-wider uppercase bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 bg-clip-text text-transparent">
-              BONEJACK
-            </h1>
-            <p className="text-[10px] text-stone-400 font-medium tracking-tight">
-              Push-Your-Luck Dominoes
-            </p>
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-amber-400/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 rotate-180">
+              <FishboneIcon className="w-5 h-5 text-amber-400" orientation="horizontal" />
+            </div>
+            <div>
+              <h1 className="font-black text-lg tracking-wider uppercase bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 bg-clip-text text-transparent">
+                BONEJACK
+              </h1>
+              <p className="text-[10px] text-stone-400 font-medium tracking-tight">
+                Push-Your-Luck Dominoes
+              </p>
+            </div>
           </div>
 
           {/* Current Score Display */}
@@ -464,7 +536,7 @@ export default function App() {
           onDrawTile={handleDrawTile}
           onStartRound={handleDrawTile}
           selectedTileToLock={selectedTileToLock}
-          onSelectTileToLock={(tile) => setSelectedTileToLock(tile)}
+          onSelectTileToLock={handleSelectTileToLock}
           eligibleTileIds={eligibleTilesForSelectedCategory.map((t) => t.id)}
         />
 
@@ -476,7 +548,7 @@ export default function App() {
           selectedCategory={selectedCategory}
           onSelectCategory={handleSelectCategory}
           selectedTileToLock={selectedTileToLock}
-          onSelectTileToLock={(tile) => setSelectedTileToLock(tile)}
+          onSelectTileToLock={handleSelectTileToLock}
           onConfirmLock={handleConfirmLock}
           onConfirmBlock={handleConfirmBlock}
           hand={hand}
@@ -503,12 +575,15 @@ export default function App() {
             history: [],
           };
           saveStats(reset);
+          setStats(reset);
         }}
       />
 
       <GameOverModal
         isOpen={isGameOverOpen}
         slots={slots}
+        highestScore={stats.highestScore}
+        history={stats.history}
         onPlayAgain={handleNewGame}
       />
     </div>

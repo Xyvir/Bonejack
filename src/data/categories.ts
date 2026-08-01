@@ -92,33 +92,33 @@ export const CATEGORIES: CategoryDef[] = [
   // Tier 1
   {
     key: 'free_space',
-    name: 'Free Space',
+    name: 'Free',
     tier: 1,
     multiplier: 1,
     description: 'Any valid draw (pip total ≤ 21). No requirements.',
     example: 'Any tile in hand',
   },
   {
+    key: 'pair',
+    name: 'Split Pair',
+    tier: 1,
+    multiplier: 1,
+    description: 'Matching pips split across 2 different dominoes.',
+    example: 'e.g. [3,1] and [3,5] (double alone does not count)',
+  },
+  {
     key: 'one_double',
-    name: 'One Double',
+    name: 'Double',
     tier: 1,
     multiplier: 1,
     description: 'At least one double tile in your hand.',
     example: 'e.g. [6,6], [3,3], or [0,0]',
   },
-  {
-    key: 'pair',
-    name: 'Pair',
-    tier: 1,
-    multiplier: 1,
-    description: 'Two matching halves anywhere in your pool.',
-    example: 'e.g. [3,1] and [3,5] (two 3s)',
-  },
 
   // Tier 2
   {
     key: 'two_pair',
-    name: 'Two Pair',
+    name: '2 Pair',
     tier: 2,
     multiplier: 2,
     description: 'Two distinct sets of matching halves in pool.',
@@ -126,11 +126,11 @@ export const CATEGORIES: CategoryDef[] = [
   },
   {
     key: 'three_kind',
-    name: 'Three of a Kind',
+    name: 'Split Triplet',
     tier: 2,
     multiplier: 2,
-    description: 'Three matching halves in your pool.',
-    example: 'e.g. three 4s across drawn tiles',
+    description: 'Matching pips split across 3 different dominoes.',
+    example: 'e.g. three dominoes sharing a matching pip',
   },
   {
     key: 'small_straight',
@@ -169,6 +169,14 @@ export const CATEGORIES: CategoryDef[] = [
 
   // Tier 4
   {
+    key: 'three_pair',
+    name: '3 Pair',
+    tier: 4,
+    multiplier: 4,
+    description: 'Three distinct sets of matching halves.',
+    example: 'e.g. two 1s, two 4s, and two 6s',
+  },
+  {
     key: 'four_blanks',
     name: '4 Blanks',
     tier: 4,
@@ -177,16 +185,8 @@ export const CATEGORIES: CategoryDef[] = [
     example: 'e.g. [0,0] and [0,2] & [0,5]',
   },
   {
-    key: 'three_pair',
-    name: 'Three Pair',
-    tier: 4,
-    multiplier: 4,
-    description: 'Three distinct sets of matching halves.',
-    example: 'e.g. two 1s, two 4s, and two 6s',
-  },
-  {
     key: 'five_bones',
-    name: '5-Bones',
+    name: '5 Bones',
     tier: 4,
     multiplier: 4,
     description: '5 tiles or more drawn in hand (pip total ≤ 21).',
@@ -207,25 +207,25 @@ export const CATEGORIES: CategoryDef[] = [
 export const PAR_RANKS: ParRank[] = [
   {
     title: 'Legendary High Roller',
-    minScore: 250,
+    minScore: 500,
     color: 'text-amber-400 border-amber-500/50 bg-amber-500/10',
     description: 'Unbelievable mastery of risk & probability!',
   },
   {
     title: 'Bonejack Master',
-    minScore: 200,
+    minScore: 375,
     color: 'text-emerald-400 border-emerald-500/50 bg-emerald-500/10',
     description: 'Superior strategy and multi-stacking precision.',
   },
   {
     title: 'Sharp Pusher',
-    minScore: 150,
+    minScore: 250,
     color: 'text-cyan-400 border-cyan-500/50 bg-cyan-500/10',
     description: 'Solid performance above baseline par.',
   },
   {
     title: 'Domino Trader',
-    minScore: 100,
+    minScore: 125,
     color: 'text-blue-400 border-blue-500/50 bg-blue-500/10',
     description: 'Respectable run. Mind the bust risks!',
   },

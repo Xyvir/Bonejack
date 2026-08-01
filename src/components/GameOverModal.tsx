@@ -4,17 +4,21 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CategoryKey, ScorecardSlot } from '../types';
 import { CATEGORIES, getParRank, TIERS } from '../data/categories';
 import { calculateTileScoringValue } from '../utils/dominoUtils';
-import { Award, Trophy, RotateCcw, Flame, Check, X } from 'lucide-react';
+import { Award, Trophy, RotateCcw, Flame, Check, TrendingUp } from 'lucide-react';
 
 interface GameOverModalProps {
   isOpen: boolean;
   slots: Record<CategoryKey, ScorecardSlot>;
+  highestScore?: number;
+  history?: Array<{ date: string; score: number; bonejacks: number; rank: string }>;
   onPlayAgain: () => void;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   isOpen,
   slots,
+  highestScore = 0,
+  history = [],
   onPlayAgain,
 }) => {
   if (!isOpen) return null;
@@ -72,6 +76,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const finalTotalScore = totalTilePoints + bonejackPoints + totalBonusPoints;
   const parRank = getParRank(finalTotalScore);
 
+  // Calculate expected value (average of non-zero games)
+  const nonZeroGames = (history || []).filter((g) => g.score > 0);
+  const expectedValue =
+    nonZeroGames.length > 0
+      ? Math.round(nonZeroGames.reduce((acc, g) => acc + g.score, 0) / nonZeroGames.length)
+      : null;
+
   useEffect(() => {
     if (isOpen) {
       // Fire confetti celebration if user achieved good score
@@ -121,6 +132,36 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <span>Rank: {parRank.title}</span>
             </div>
             <p className="text-stone-400 text-xs mt-2 italic">{parRank.description}</p>
+
+            {/* Stats Summary: All-Time High Score & Expected Value */}
+            <div className="mt-3 pt-3 border-t border-stone-800/80 grid grid-cols-2 gap-2 text-xs">
+              <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-stone-900/60 border border-stone-800">
+                <div className="flex items-center gap-1 text-stone-400 font-bold uppercase tracking-wider text-[10px]">
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                  High Score
+                </div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="font-mono font-black text-amber-300 text-sm">
+                    {Math.max(highestScore, finalTotalScore)}
+                  </span>
+                  {finalTotalScore > highestScore && highestScore > 0 && (
+                    <span className="bg-amber-400/20 text-amber-400 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border border-amber-400/30 uppercase tracking-wider animate-pulse">
+                      New Best!
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-stone-900/60 border border-stone-800">
+                <div className="flex items-center gap-1 text-stone-400 font-bold uppercase tracking-wider text-[10px]">
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                  Expected Value
+                </div>
+                <span className="font-mono font-black text-emerald-300 text-sm mt-0.5">
+                  {expectedValue !== null ? `${expectedValue} pts` : '—'}
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Score Breakdown Table */}
@@ -136,37 +177,42 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               return (
                 <div
                   key={tNum}
-                  className="flex items-center justify-between p-2.5 bg-stone-950/60 rounded-xl border border-stone-800/80"
+                  className="flex items-center justify-between p-2.5 bg-stone-950/60 rounded-xl border border-stone-800/80 gap-2 whitespace-nowrap overflow-hidden"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className={`font-bold ${tierDef.color.headerText}`}>{tierDef.name}</span>
-                    <span className="text-stone-500">({tierDef.multiplier}x)</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`font-bold text-xs ${tierDef.color.headerText}`}>
+                      {tierDef.name}
+                    </span>
+                    <span className="text-stone-500 text-[11px]">({tierDef.multiplier}x)</span>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-stone-200">
-                      Tiles: <strong>{scoreData.tilesScore}</strong> pts
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className="font-mono text-stone-200 font-semibold text-xs">
+                      {scoreData.tilesScore} pts
                     </span>
 
                     {tNum <= 4 && (
                       <span
-                        className={`flex items-center gap-1 font-bold px-2 py-0.5 rounded ${
+                        className={`inline-flex items-center gap-1 font-bold text-[11px] px-2 py-0.5 rounded ${
                           scoreData.isBonusEarned
-                            ? 'bg-emerald-500/20 text-emerald-400'
-                            : 'bg-stone-800 text-stone-500 line-through'
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-stone-800/80 text-stone-500'
                         }`}
                       >
                         {scoreData.isBonusEarned ? (
-                          <Check className="w-3 h-3 text-emerald-400" />
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                            <span>+{tierDef.completionBonus} Bonus</span>
+                          </>
                         ) : (
-                          <X className="w-3 h-3 text-stone-500" />)}
-                        Bonus: +{tierDef.completionBonus}
+                          <span>+0 Bonus</span>
+                        )}
                       </span>
                     )}
 
                     {tNum === 5 && (
-                      <span className="flex items-center gap-1 font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
-                        <Flame className="w-3 h-3" /> Stackable
+                      <span className="inline-flex items-center gap-1 font-bold text-[11px] text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                        <Flame className="w-3 h-3 shrink-0" /> Stackable
                       </span>
                     )}
                   </div>
