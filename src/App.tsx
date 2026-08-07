@@ -49,6 +49,41 @@ import {
 } from 'lucide-react';
 
 const LOCAL_STORAGE_STATS_KEY = 'bonejack_game_stats_v1';
+const LOCAL_STORAGE_ACTIVE_GAME_KEY = 'bonejack_active_game_v1';
+
+interface SavedActiveGame {
+  boneyard: DominoTile[];
+  hand: DominoTile[];
+  discardPile?: DominoTile[];
+  hasSalvagedInRound?: boolean;
+  hasDiscardedInRound?: boolean;
+  phase: GamePhase;
+  slots: Record<CategoryKey, ScorecardSlot>;
+  selectedCategory: CategoryKey | null;
+  selectedTileToLock: DominoTile | null;
+}
+
+const loadSavedActiveGame = (): SavedActiveGame | null => {
+  try {
+    const saved = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (
+        parsed &&
+        Array.isArray(parsed.boneyard) &&
+        Array.isArray(parsed.hand) &&
+        parsed.slots &&
+        parsed.phase &&
+        parsed.phase !== 'game_over'
+      ) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load active game from localStorage', e);
+  }
+  return null;
+};
 
 // Helper to create fresh empty scorecard slots
 const createInitialSlots = (): Record<CategoryKey, ScorecardSlot> => {
@@ -66,15 +101,35 @@ const createInitialSlots = (): Record<CategoryKey, ScorecardSlot> => {
 };
 
 export default function App() {
-  // Game state initialized with full valid slots schema
-  const [boneyard, setBoneyard] = useState<DominoTile[]>([]);
-  const [hand, setHand] = useState<DominoTile[]>([]);
-  const [phase, setPhase] = useState<GamePhase>('idle');
-  const [slots, setSlots] = useState<Record<CategoryKey, ScorecardSlot>>(createInitialSlots);
+  const initialSaved = useMemo(() => loadSavedActiveGame(), []);
+
+  // Game state initialized with saved state if available, otherwise fresh defaults
+  const [boneyard, setBoneyard] = useState<DominoTile[]>(
+    () => initialSaved?.boneyard ?? []
+  );
+  const [hand, setHand] = useState<DominoTile[]>(
+    () => initialSaved?.hand ?? []
+  );
+  const [discardPile, setDiscardPile] = useState<DominoTile[]>(
+    () => initialSaved?.discardPile ?? []
+  );
+  const [hasSalvagedInRound, setHasSalvagedInRound] = useState<boolean>(
+    () => initialSaved?.hasSalvagedInRound ?? initialSaved?.hasDiscardedInRound ?? false
+  );
+  const [phase, setPhase] = useState<GamePhase>(
+    () => initialSaved?.phase ?? 'idle'
+  );
+  const [slots, setSlots] = useState<Record<CategoryKey, ScorecardSlot>>(
+    () => initialSaved?.slots ?? createInitialSlots()
+  );
 
   // Selection states
-  const [selectedCategory, setSelectedCategory] = useState<CategoryKey | null>(null);
-  const [selectedTileToLock, setSelectedTileToLock] = useState<DominoTile | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryKey | null>(
+    () => initialSaved?.selectedCategory ?? null
+  );
+  const [selectedTileToLock, setSelectedTileToLock] = useState<DominoTile | null>(
+    () => initialSaved?.selectedTileToLock ?? null
+  );
 
   // Audio mute state
   const [isAudioMuted, setIsAudioMuted] = useState(getAudioIsMuted());
@@ -112,6 +167,8 @@ export default function App() {
     const shuffled = shuffleArray(fullDeck);
     setBoneyard(shuffled);
     setHand([]);
+    setDiscardPile([]);
+    setHasSalvagedInRound(false);
     setPhase('idle');
     setSlots(createInitialSlots());
     setSelectedCategory(null);
@@ -119,10 +176,42 @@ export default function App() {
     setIsGameOverOpen(false);
   };
 
-  // On mount, initialize
+  // On mount, initialize if no valid saved game was loaded
   useEffect(() => {
-    handleNewGame();
+    if (!initialSaved || (initialSaved.boneyard.length === 0 && initialSaved.hand.length === 0)) {
+      handleNewGame();
+    }
   }, []);
+
+  // Save active game state to localStorage whenever it changes
+  useEffect(() => {
+    if (phase === 'game_over') {
+      try {
+        localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
+      } catch (e) {
+        console.error('Failed to clear active game state', e);
+      }
+    } else {
+      try {
+        const gameStateToSave: SavedActiveGame = {
+          boneyard,
+          hand,
+          discardPile,
+          hasSalvagedInRound,
+          phase,
+          slots,
+          selectedCategory,
+          selectedTileToLock,
+        };
+        localStorage.setItem(
+          LOCAL_STORAGE_ACTIVE_GAME_KEY,
+          JSON.stringify(gameStateToSave)
+        );
+      } catch (e) {
+        console.error('Failed to save active game state to localStorage', e);
+      }
+    }
+  }, [boneyard, hand, discardPile, hasSalvagedInRound, phase, slots, selectedCategory, selectedTileToLock]);
 
   // Save stats to localStorage
   const saveStats = (updated: GameStats) => {
@@ -165,20 +254,18 @@ export default function App() {
       playBustSound();
       triggerBustHaptic();
 
-      // Check how many open categories remain
-      const openCategories = CATEGORIES.filter((c) => {
+      // Check how many open standard categories remain (excluding bonejack)
+      const openStandardCategories = CATEGORIES.filter((c) => {
+        if (c.key === 'bonejack') return false;
         const slot = slots[c.key];
-        if (c.key === 'bonejack') {
-          return !slot.isBlocked;
-        }
         return slot.status !== 'scored' && !slot.isBlocked;
       });
 
-      if (openCategories.length <= 1) {
-        // Final bust! Auto-block the last remaining open category (if any) and end game immediately
+      if (openStandardCategories.length <= 1) {
+        // Final bust! Auto-block the last remaining open standard category (if 1 left) and auto-block Bonejack
         const newSlots = { ...slots };
-        if (openCategories.length === 1) {
-          const lastCatKey = openCategories[0].key;
+        if (openStandardCategories.length === 1) {
+          const lastCatKey = openStandardCategories[0].key;
           newSlots[lastCatKey] = {
             ...newSlots[lastCatKey],
             isBlocked: true,
@@ -186,17 +273,25 @@ export default function App() {
             lockedTile: nextTile,
           };
         }
+        // Auto-block Bonejack as well since no categories remain to sacrifice to
+        newSlots.bonejack = {
+          ...newSlots.bonejack,
+          isBlocked: true,
+          status: 'blocked',
+        };
+
         setSlots(newSlots);
 
         const unusedDrawn = newHand.filter((t) => t.id !== nextTile.id);
-        const washedBoneyard = shuffleArray([...remainingBoneyard, ...unusedDrawn]);
+        const washedBoneyard = shuffleArray([...remainingBoneyard, ...unusedDrawn, ...discardPile]);
 
         setBoneyard(washedBoneyard);
         setHand([]);
+        setDiscardPile([]);
         setSelectedCategory(null);
         setSelectedTileToLock(null);
 
-        checkAndTriggerGameOver(newSlots, washedBoneyard.length);
+        checkAndTriggerGameOver(newSlots, washedBoneyard.length, 0);
       } else {
         setPhase('busted_selection');
         setSelectedCategory(null);
@@ -207,6 +302,111 @@ export default function App() {
       playClackSound();
       triggerDrawTileHaptic();
       setPhase('drawing');
+    }
+  };
+
+  // Initiate discard selection phase
+  const handleInitiateDiscard = () => {
+    if (hand.length === 0 || boneyard.length === 0) return;
+    const hasDouble = hand.some((t) => t.top === t.bottom);
+    if (!hasDouble) return;
+
+    setPhase('discard_selection');
+  };
+
+  const handleCancelDiscard = () => {
+    const pipTotal = calculatePipTotal(hand);
+    if (pipTotal >= 22) {
+      setPhase('busted_selection');
+    } else {
+      setPhase('drawing');
+    }
+  };
+
+  // Discard selected hand & redraw replacement tiles from boneyard
+  const handleConfirmDiscard = (tileIds: string[]) => {
+    if (hand.length === 0 || boneyard.length === 0 || tileIds.length === 0) return;
+
+    const tilesToDiscard = hand.filter(t => tileIds.includes(t.id));
+    const tilesToKeep = hand.filter(t => !tileIds.includes(t.id));
+
+    // Verify at least one double is selected
+    const doubleIndex = tilesToDiscard.findIndex((t) => t.top === t.bottom);
+    if (doubleIndex === -1) return;
+
+    // The double itself is a straight discard (no redraw)
+    // Any additional tiles selected require redraws
+    const additionalTilesToDiscard = tilesToDiscard.filter((_, idx) => idx !== doubleIndex);
+
+    const updatedDiscardPile = [...discardPile, ...tilesToDiscard];
+    const countToDraw = Math.min(additionalTilesToDiscard.length, boneyard.length);
+    const redrawnTiles = boneyard.slice(0, countToDraw);
+    const remainingBoneyard = boneyard.slice(countToDraw);
+
+    playClackSound();
+    triggerDrawTileHaptic();
+
+    setDiscardPile(updatedDiscardPile);
+    if (phase === 'busted_selection') {
+      setHasSalvagedInRound(true);
+    }
+    const newHand = [...tilesToKeep, ...redrawnTiles];
+    setHand(newHand);
+    setBoneyard(remainingBoneyard);
+
+    const newPipTotal = calculatePipTotal(newHand);
+    if (newPipTotal >= 22) {
+      playBustSound();
+      triggerBustHaptic();
+
+      const openStandardCategories = CATEGORIES.filter((c) => {
+        if (c.key === 'bonejack') return false;
+        const slot = slots[c.key];
+        return slot.status !== 'scored' && !slot.isBlocked;
+      });
+
+      if (openStandardCategories.length <= 1) {
+        const newSlots = { ...slots };
+        if (openStandardCategories.length === 1) {
+          const lastCatKey = openStandardCategories[0].key;
+          newSlots[lastCatKey] = {
+            ...newSlots[lastCatKey],
+            isBlocked: true,
+            status: 'blocked',
+            lockedTile: newHand[newHand.length - 1],
+          };
+        }
+        newSlots.bonejack = {
+          ...newSlots.bonejack,
+          isBlocked: true,
+          status: 'blocked',
+        };
+
+        setSlots(newSlots);
+
+        const washedBoneyard = shuffleArray([
+          ...remainingBoneyard,
+          ...newHand,
+          ...updatedDiscardPile,
+        ]);
+
+        setBoneyard(washedBoneyard);
+        setHand([]);
+        setDiscardPile([]);
+        setSelectedCategory(null);
+        setSelectedTileToLock(null);
+
+        checkAndTriggerGameOver(newSlots, washedBoneyard.length, 0);
+      } else {
+        setPhase('busted_selection');
+        setSelectedCategory(null);
+        setSelectedTileToLock(newHand[newHand.length - 1]);
+      }
+    } else {
+      // Valid hand (< 22)! Hand salvaged!
+      setPhase('drawing');
+      setSelectedCategory(null);
+      setSelectedTileToLock(null);
     }
   };
 
@@ -237,9 +437,12 @@ export default function App() {
 
   // User taps category slot
   const handleSelectCategory = (catKey: CategoryKey) => {
-    setSelectedCategory(catKey);
+    const isBusted = calculatePipTotal(hand) >= 22 || phase === 'busted_selection';
+    if (isBusted && catKey === 'bonejack') {
+      return;
+    }
 
-    const isBusted = calculatePipTotal(hand) >= 22;
+    setSelectedCategory(catKey);
 
     if (!isBusted) {
       const eligible = getEligibleTilesForCategory(catKey, hand);
@@ -377,10 +580,12 @@ export default function App() {
 
     // Return unused drawn tiles to boneyard wash
     const unusedDrawn = hand.filter((t) => t.id !== tile.id);
-    const washedBoneyard = shuffleArray([...boneyard, ...unusedDrawn]);
+    const washedBoneyard = shuffleArray([...boneyard, ...unusedDrawn, ...discardPile]);
 
     setBoneyard(washedBoneyard);
     setHand([]);
+    setDiscardPile([]);
+    setHasSalvagedInRound(false);
     setSelectedCategory(null);
     setSelectedTileToLock(null);
 
@@ -394,7 +599,7 @@ export default function App() {
   const handleConfirmBlock = (catKey?: CategoryKey, tileToLock?: DominoTile) => {
     const category = catKey || selectedCategory;
     const tile = tileToLock || selectedTileToLock;
-    if (!category || !tile) return;
+    if (!category || !tile || category === 'bonejack') return;
 
     triggerBlockHaptic();
 
@@ -410,10 +615,12 @@ export default function App() {
 
     // Return remaining tiles in hand to boneyard wash
     const unusedDrawn = hand.filter((t) => t.id !== tile.id);
-    const washedBoneyard = shuffleArray([...boneyard, ...unusedDrawn]);
+    const washedBoneyard = shuffleArray([...boneyard, ...unusedDrawn, ...discardPile]);
 
     setBoneyard(washedBoneyard);
     setHand([]);
+    setDiscardPile([]);
+    setHasSalvagedInRound(false);
     setSelectedCategory(null);
     setSelectedTileToLock(null);
 
@@ -532,9 +739,14 @@ export default function App() {
         <ActiveHandView
           hand={hand}
           boneyard={boneyard}
+          discardPile={discardPile}
+          hasSalvagedInRound={hasSalvagedInRound}
           phase={phase}
           onDrawTile={handleDrawTile}
           onStartRound={handleDrawTile}
+          onInitiateDiscard={handleInitiateDiscard}
+          onConfirmDiscard={handleConfirmDiscard}
+          onCancelDiscard={handleCancelDiscard}
           selectedTileToLock={selectedTileToLock}
           onSelectTileToLock={handleSelectTileToLock}
           eligibleTileIds={eligibleTilesForSelectedCategory.map((t) => t.id)}

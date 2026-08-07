@@ -10,13 +10,13 @@ export type CategoryKey =
   | 'pair'
   | 'two_pair'
   | 'three_kind'
-  | 'small_straight'
   | 'evens'
   | 'odds'
   | 'large_straight'
-  | 'four_blanks'
   | 'three_pair'
+  | 'four_blanks'
   | 'five_bones'
+  | 'so_close'
   | 'bonejack';
 
 export type TierId = 1 | 2 | 3 | 4 | 5;
@@ -44,6 +44,7 @@ export type GamePhase =
   | 'drawing'            // Drawing tiles in current round
   | 'scoring_selection'  // Stop at <=21, choosing category and tile to lock
   | 'busted_selection'   // Busted at >=22, choosing tile and category to block
+  | 'discard_selection'  // User has double, picking tiles to discard
   | 'game_over';         // All 11 slots covered/closed
 
 export interface GameStats {

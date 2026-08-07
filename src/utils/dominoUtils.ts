@@ -128,14 +128,11 @@ export function isCategoryValidForHand(categoryKey: CategoryKey, hand: DominoTil
     case 'three_kind':
       return hasSplitTriplet(hand);
 
-    case 'small_straight':
-      return hasConsecutiveSequence(halves, 4);
-
     case 'evens':
-      return hand.length >= 2 && halves.every((h) => h % 2 === 0);
+      return hand.length >= 2 && halves.every((h) => h === 0 || h % 2 === 0);
 
     case 'odds':
-      return hand.length >= 2 && halves.every((h) => h % 2 !== 0);
+      return hand.length >= 2 && halves.every((h) => h !== 0 && h % 2 !== 0);
 
     case 'large_straight':
       return hasConsecutiveSequence(halves, 5);
@@ -148,6 +145,9 @@ export function isCategoryValidForHand(categoryKey: CategoryKey, hand: DominoTil
 
     case 'five_bones':
       return hand.length >= 5;
+
+    case 'so_close':
+      return pipTotal === 20;
 
     case 'bonejack':
       return pipTotal === 21;
@@ -221,7 +221,6 @@ export function getEligibleTilesForCategory(categoryKey: CategoryKey, hand: Domi
       return hand.filter((t) => t.top === t.bottom);
     }
 
-    case 'small_straight':
     case 'large_straight': {
       // For straights, return any tiles contributing to straight
       return [...hand];

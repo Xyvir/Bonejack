@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, X, Flame, ShieldAlert, Award, HelpCircle } from 'lucide-react';
+import { BookOpen, X, Flame, ShieldAlert, Award, HelpCircle, RotateCcw, Sparkles } from 'lucide-react';
 
 interface HowToPlayModalProps {
   isOpen: boolean;
@@ -8,17 +8,16 @@ interface HowToPlayModalProps {
 }
 
 export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
-          className="bg-stone-900 border border-stone-800 rounded-3xl p-6 max-w-xl w-full shadow-2xl my-8 relative max-h-[90vh] flex flex-col"
-        >
+      {isOpen && (
+        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            className="bg-stone-900 border border-stone-800 rounded-3xl p-6 max-w-xl w-full shadow-2xl my-8 relative max-h-[90vh] flex flex-col"
+          >
           {/* Close Button */}
           <button
             onClick={onClose}
@@ -122,7 +121,31 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
                   Each locked tile in the stack is multiplied by <strong>5x</strong> at game end.
                 </li>
                 <li>
-                  If you bust, you can choose to sacrifice a face-down penalty tile onto the Bonejack stack to shut it down. Existing locked tiles retain their 5x points, but no more tiles can be stacked!
+                  When all standard categories are resolved or on final bust, Bonejack auto-blocks and finishes the game. Existing locked tiles retain their 5x points!
+                </li>
+              </ul>
+            </div>
+
+            {/* Double Discard & Redraw */}
+            <div className="bg-stone-950 p-4 rounded-2xl border border-stone-800">
+              <h3 className="font-extrabold text-purple-400 uppercase text-xs mb-2 flex items-center gap-1.5">
+                <RotateCcw className="w-4 h-4 text-purple-400" /> 5. Double Discard &amp; Redraw
+              </h3>
+              <ul className="space-y-1.5 list-disc list-inside text-stone-300">
+                <li>
+                  If your active hand contains at least <strong>1 Double tile</strong> (e.g., [0,0], [3,3], [6,6]), you unlock the <strong>Discard &amp; Redraw</strong> power!
+                </li>
+                <li>
+                  <strong>Straight Discard:</strong> The double tile itself acts as a straight discard (reducing your hand size by 1 with <strong>no redraw</strong>).
+                </li>
+                <li>
+                  <strong>Additional Redraws:</strong> Any additional tiles selected alongside the double will be discarded and <strong>redrawn</strong> with replacement tiles from the boneyard.
+                </li>
+                <li>
+                  <strong>Limit &amp; Salvage:</strong> You get only <strong>1 salvage per round</strong> when busted. If you are currently busted and have a double, you can use your once-per-round salvage to discard and escape the bust!
+                </li>
+                <li>
+                  Discarded tiles are set aside for the round and returned facedown to the wash pool after scoring.
                 </li>
               </ul>
             </div>
@@ -139,6 +162,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose 
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

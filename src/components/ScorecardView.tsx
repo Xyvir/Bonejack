@@ -132,7 +132,9 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({
                 const isSelectableInBust =
                   hand.length > 0 &&
                   isBusted &&
-                  (slot?.status === 'open' || (cat.key === 'bonejack' && !slot?.isBlocked));
+                  cat.key !== 'bonejack' &&
+                  slot?.status === 'open' &&
+                  !slot?.isBlocked;
 
                 const isClickable = isSelectableInScoring || isSelectableInBust;
 
@@ -192,10 +194,20 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({
                     {/* Category Title & Badge */}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-extrabold text-stone-100 text-sm flex items-center gap-1.5">
+                        <h4 className="font-extrabold text-stone-100 text-sm flex items-center gap-1.5 flex-wrap">
                           {cat.name}
                           {cat.key === 'bonejack' && (
                             <Flame className="w-3.5 h-3.5 text-rose-400 animate-pulse shrink-0" />
+                          )}
+                          {cat.key === 'evens' && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold shrink-0">
+                              <span className="w-2 h-2 rounded-full bg-amber-300 inline-block shadow-sm shadow-amber-300/50" /> Yellow Pips
+                            </span>
+                          )}
+                          {cat.key === 'odds' && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 text-[10px] font-bold shrink-0">
+                              <span className="w-2 h-2 rounded-full bg-sky-400 inline-block shadow-sm shadow-sky-400/50" /> Blue Pips
+                            </span>
                           )}
                         </h4>
                         <p className="text-[11px] text-stone-400 mt-0.5 leading-snug">

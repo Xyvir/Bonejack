@@ -8,6 +8,7 @@ interface DominoTileViewProps {
   orientation?: 'vertical' | 'horizontal';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   isSelected?: boolean;
+  selectionVariant?: 'amber' | 'purple';
   isEligible?: boolean;
   onClick?: () => void;
   disabled?: boolean;
@@ -61,6 +62,7 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
   orientation = 'vertical',
   size = 'md',
   isSelected = false,
+  selectionVariant = 'amber',
   isEligible = true,
   onClick,
   disabled = false,
@@ -100,6 +102,11 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
     };
 
     const activeIndices = pipPositions[count] || [];
+    const isOdd = count % 2 !== 0;
+
+    const pipColorStyle = isOdd
+      ? 'bg-sky-400 border border-sky-300/50 shadow-sm shadow-sky-400/30'
+      : 'bg-amber-300 border border-amber-200/50 shadow-sm shadow-amber-300/30';
 
     return (
       <div className="grid grid-cols-3 grid-rows-3 w-full h-full p-1.5 gap-0.5 items-center justify-items-center">
@@ -107,7 +114,7 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
           <div key={idx} className="w-full h-full flex items-center justify-center">
             {activeIndices.includes(idx) ? (
               <div
-                className={`${pipSizes[size]} rounded-full bg-slate-200 border border-stone-300/30 shadow-sm`}
+                className={`${pipSizes[size]} rounded-full ${pipColorStyle}`}
               />
             ) : null}
           </div>
@@ -154,9 +161,13 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
         orientation === 'vertical' ? 'flex-col' : 'flex-row'
       } ${
         isSelected
-          ? 'border-amber-400 ring-4 ring-amber-400/50 shadow-amber-500/20 scale-105 z-20'
+          ? selectionVariant === 'purple'
+            ? 'border-purple-500 ring-4 ring-purple-500/50 shadow-purple-500/20 scale-105 z-20'
+            : 'border-amber-400 ring-4 ring-amber-400/50 shadow-amber-500/20 scale-105 z-20'
           : isEligible
-          ? 'border-stone-700 hover:border-amber-400/80 hover:shadow-lg'
+          ? tile.top === tile.bottom
+            ? 'border-purple-500/60 hover:border-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.15)] hover:shadow-[0_0_15px_rgba(168,85,247,0.3)]'
+            : 'border-stone-700 hover:border-amber-400/80 hover:shadow-lg'
           : 'border-stone-800 opacity-40 grayscale'
       } ${disabled ? 'cursor-not-allowed' : onClick ? 'cursor-pointer' : ''} ${className}`}
     >
@@ -167,7 +178,7 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
 
       {/* Divider Bar */}
       <div
-        className={`bg-stone-600 shadow-sm ${
+        className={`${tile.top === tile.bottom ? 'bg-purple-500/70' : 'bg-stone-600'} shadow-sm ${
           orientation === 'vertical' ? 'h-0.5 w-full mx-auto my-0' : 'w-0.5 h-full my-auto mx-0'
         }`}
       />
@@ -186,7 +197,13 @@ export const DominoTileView: React.FC<DominoTileViewProps> = ({
 
       {/* Selected Indicator */}
       {isSelected && (
-        <div className="absolute inset-0 rounded-lg border-2 border-amber-400 bg-amber-400/10 pointer-events-none" />
+        <div 
+          className={`absolute inset-0 rounded-lg border-2 pointer-events-none ${
+            selectionVariant === 'purple' 
+              ? 'border-purple-500 bg-purple-500/10' 
+              : 'border-amber-400 bg-amber-400/10'
+          }`} 
+        />
       )}
     </motion.div>
   );

@@ -35,7 +35,7 @@ export const TIERS: Record<TierId, TierDef> = {
     name: 'TIER 2',
     multiplier: 2,
     completionBonus: 20,
-    description: 'Intermediate matches & straights',
+    description: 'Intermediate matches & sets',
     color: {
       headerText: 'text-emerald-400',
       multiplierBadge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
@@ -133,30 +133,30 @@ export const CATEGORIES: CategoryDef[] = [
     example: 'e.g. three dominoes sharing a matching pip',
   },
   {
-    key: 'small_straight',
-    name: 'Small Straight',
+    key: 'evens',
+    name: 'Evens',
     tier: 2,
     multiplier: 2,
-    description: 'Four sequential numbers in halves.',
-    example: 'e.g. 1-2-3-4 or 2-3-4-5',
+    description: 'Min 2 tiles drawn. EVERY half must be Even (0, 2, 4, 6). Blanks count as even!',
+    example: 'e.g. [2,4] and [0,6] (all yellow/blank)',
   },
 
   // Tier 3
-  {
-    key: 'evens',
-    name: 'Evens',
-    tier: 3,
-    multiplier: 3,
-    description: 'Min 2 tiles drawn. EVERY half in pool must be Even (0, 2, 4, 6).',
-    example: 'e.g. [2,4] and [0,6] (all even)',
-  },
   {
     key: 'odds',
     name: 'Odds',
     tier: 3,
     multiplier: 3,
-    description: 'Min 2 tiles drawn. EVERY half in pool must be Odd (1, 3, 5).',
-    example: 'e.g. [1,3] and [5,3] (all odd)',
+    description: 'Min 2 tiles drawn. EVERY half must be Odd (1, 3, 5). Zero/Blanks invalidate odds!',
+    example: 'e.g. [1,3] and [3,5] (strict odds only)',
+  },
+  {
+    key: 'three_pair',
+    name: '3 Pair',
+    tier: 3,
+    multiplier: 3,
+    description: 'Three distinct sets of matching halves.',
+    example: 'e.g. two 1s, two 4s, and two 6s',
   },
   {
     key: 'large_straight',
@@ -168,14 +168,6 @@ export const CATEGORIES: CategoryDef[] = [
   },
 
   // Tier 4
-  {
-    key: 'three_pair',
-    name: '3 Pair',
-    tier: 4,
-    multiplier: 4,
-    description: 'Three distinct sets of matching halves.',
-    example: 'e.g. two 1s, two 4s, and two 6s',
-  },
   {
     key: 'four_blanks',
     name: '4 Blanks',
@@ -192,6 +184,14 @@ export const CATEGORIES: CategoryDef[] = [
     description: '5 tiles or more drawn in hand (pip total ≤ 21).',
     example: 'e.g. drawn 5 or more dominoes without busting',
   },
+  {
+    key: 'so_close',
+    name: 'So Close',
+    tier: 4,
+    multiplier: 4,
+    description: 'Active Pip Total equals EXACTLY 20.',
+    example: 'Active Pip Total = 20',
+  },
 
   // Tier 5
   {
@@ -206,31 +206,37 @@ export const CATEGORIES: CategoryDef[] = [
 
 export const PAR_RANKS: ParRank[] = [
   {
-    title: 'Legendary High Roller',
+    title: '500',
     minScore: 500,
     color: 'text-amber-400 border-amber-500/50 bg-amber-500/10',
     description: 'Unbelievable mastery of risk & probability!',
   },
   {
-    title: 'Bonejack Master',
-    minScore: 375,
+    title: '400',
+    minScore: 400,
     color: 'text-emerald-400 border-emerald-500/50 bg-emerald-500/10',
     description: 'Superior strategy and multi-stacking precision.',
   },
   {
-    title: 'Sharp Pusher',
-    minScore: 250,
+    title: '300',
+    minScore: 300,
     color: 'text-cyan-400 border-cyan-500/50 bg-cyan-500/10',
     description: 'Solid performance above baseline par.',
   },
   {
-    title: 'Domino Trader',
-    minScore: 125,
+    title: '200',
+    minScore: 200,
     color: 'text-blue-400 border-blue-500/50 bg-blue-500/10',
     description: 'Respectable run. Mind the bust risks!',
   },
   {
-    title: 'Rookie Pusher',
+    title: '100',
+    minScore: 100,
+    color: 'text-purple-400 border-purple-500/50 bg-purple-500/10',
+    description: 'Getting the hang of it. Keep pushing!',
+  },
+  {
+    title: '0',
     minScore: 0,
     color: 'text-slate-400 border-slate-500/50 bg-slate-500/10',
     description: 'Keep pushing your luck to score big!',

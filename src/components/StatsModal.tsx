@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GameStats } from '../types';
-import { BarChart3, X, Flame, Trophy, Award, RotateCcw } from 'lucide-react';
+import { BarChart3, X, Flame, Trophy, Award, RotateCcw, AlertTriangle } from 'lucide-react';
 
 interface StatsModalProps {
   isOpen: boolean;
@@ -16,20 +16,24 @@ export const StatsModal: React.FC<StatsModalProps> = ({
   stats,
   onResetStats,
 }) => {
-  if (!isOpen) return null;
+  const [showConfirm, setShowConfirm] = useState(false);
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
-          className="bg-stone-900 border border-stone-800 rounded-3xl p-6 max-w-md w-full shadow-2xl my-8 relative"
-        >
+      {isOpen && (
+        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            className="bg-stone-900 border border-stone-800 rounded-3xl p-6 max-w-md w-full shadow-2xl my-8 relative"
+          >
           {/* Close Button */}
           <button
-            onClick={onClose}
+            onClick={() => {
+              setShowConfirm(false);
+              onClose();
+            }}
             className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-100 rounded-full bg-stone-800/80 hover:bg-stone-700 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -70,7 +74,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({
 
             <div className="bg-stone-950 p-3.5 rounded-2xl border border-stone-800 text-center">
               <div className="flex items-center justify-center gap-1 text-emerald-400 text-xs font-bold mb-1">
-                <Award className="w-3.5 h-3.5" /> Master Runs (150+)
+                <Award className="w-3.5 h-3.5" /> 200+ Runs
               </div>
               <span className="text-2xl font-black font-mono text-stone-100">
                 {stats.winsCount}
@@ -123,27 +127,55 @@ export const StatsModal: React.FC<StatsModalProps> = ({
           </div>
 
           {/* Footer Reset Stats */}
-          <div className="flex items-center justify-between pt-3 border-t border-stone-800">
-            <button
-              onClick={() => {
-                if (confirm('Are you sure you want to reset all saved career stats?')) {
-                  onResetStats();
-                }
-              }}
-              className="text-stone-500 hover:text-rose-400 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset History
-            </button>
+          <div className="pt-3 border-t border-stone-800">
+            {showConfirm ? (
+              <div className="bg-rose-950/40 border border-rose-900/50 rounded-2xl p-3 flex flex-col gap-2.5">
+                <div className="flex items-center gap-2 text-rose-300 text-xs font-bold">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <span>Reset all career stats and history?</span>
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    onClick={() => setShowConfirm(false)}
+                    className="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      onResetStats();
+                      setShowConfirm(false);
+                    }}
+                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                  >
+                    Yes, Reset
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => setShowConfirm(true)}
+                  className="text-stone-500 hover:text-rose-400 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset History
+                </button>
 
-            <button
-              onClick={onClose}
-              className="px-5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold rounded-xl text-xs uppercase cursor-pointer"
-            >
-              Close
-            </button>
+                <button
+                  onClick={() => {
+                    setShowConfirm(false);
+                    onClose();
+                  }}
+                  className="px-5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold rounded-xl text-xs uppercase cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

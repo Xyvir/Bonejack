@@ -2,9 +2,9 @@ import React, { useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
 import { CategoryKey, ScorecardSlot } from '../types';
-import { CATEGORIES, getParRank, TIERS } from '../data/categories';
+import { CATEGORIES, getParRank, PAR_RANKS, TIERS } from '../data/categories';
 import { calculateTileScoringValue } from '../utils/dominoUtils';
-import { Award, Trophy, RotateCcw, Flame, Check, TrendingUp } from 'lucide-react';
+import { Award, Trophy, RotateCcw, Flame, Check, TrendingUp, Target, Sparkles } from 'lucide-react';
 
 interface GameOverModalProps {
   isOpen: boolean;
@@ -21,8 +21,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   history = [],
   onPlayAgain,
 }) => {
-  if (!isOpen) return null;
-
   // Calculate scores
   let totalTilePoints = 0;
   let totalBonusPoints = 0;
@@ -76,6 +74,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const finalTotalScore = totalTilePoints + bonejackPoints + totalBonusPoints;
   const parRank = getParRank(finalTotalScore);
 
+  // Calculate next rank above user's current rank
+  const currentRankIndex = PAR_RANKS.findIndex((r) => r.title === parRank.title);
+  const nextRank = currentRankIndex > 0 ? PAR_RANKS[currentRankIndex - 1] : null;
+  const pointsNeeded = nextRank ? nextRank.minScore - finalTotalScore : 0;
+
   // Calculate expected value (average of non-zero games)
   const nonZeroGames = (history || []).filter((g) => g.score > 0);
   const expectedValue =
@@ -98,7 +101,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+      {isOpen && (
+        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -132,6 +136,36 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <span>Rank: {parRank.title}</span>
             </div>
             <p className="text-stone-400 text-xs mt-2 italic">{parRank.description}</p>
+
+            {/* Next Rank Info */}
+            {nextRank ? (
+              <div className="mt-3 pt-2.5 border-t border-stone-800/80 flex items-center justify-between text-xs px-2.5 bg-stone-900/60 rounded-xl py-2 border border-stone-800">
+                <div className="flex items-center gap-1.5">
+                  <Target className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div className="text-left">
+                    <span className="text-stone-400 font-bold uppercase tracking-wider text-[10px] block leading-none">
+                      Next Rank
+                    </span>
+                    <span className="font-black text-stone-200 text-xs mt-0.5 block">
+                      {nextRank.title}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="font-mono font-black text-amber-400 text-xs block">
+                    +{pointsNeeded} pts needed
+                  </span>
+                  <span className="text-stone-400 text-[10px] block mt-0.5">
+                    Target: {nextRank.minScore} pts
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 pt-2.5 border-t border-stone-800/80 flex items-center justify-center gap-1.5 text-xs text-amber-400 font-extrabold uppercase tracking-wider bg-amber-500/10 rounded-xl py-2 border border-amber-500/20">
+                <Sparkles className="w-4 h-4" />
+                <span>Pinnacle Rank Achieved!</span>
+              </div>
+            )}
 
             {/* Stats Summary: All-Time High Score & Expected Value */}
             <div className="mt-3 pt-3 border-t border-stone-800/80 grid grid-cols-2 gap-2 text-xs">
@@ -230,6 +264,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </button>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };
